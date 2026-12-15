@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>순발력 테스트</title>
+<meta name="claude:search" content="한 손가락 탭으로 하는 큐브 쌓기 캐주얼 게임입니다. 80세에서 시작해 블록을 쌓을수록 순발력 나이가 젊어지고, 끝나면 재미로 보는 순발력 나이 결과가 나옵니다. 어긋난 부분은 잘려 나가 점점 좁아지고 높이 올라갈수록 속도가 빨라집니다. 스택(Stack) 장르의 하이퍼캐주얼 게임과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--ink:#fff;--accent:#ffd84a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1440;color:var(--ink);font:16px/1.4 "Noto Sans KR",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+</style>
+</head>
+<body>
+<style>
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+canvas{display:block;width:100%;height:100%;cursor:pointer}
+#hud{position:fixed;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
+#score{font:64px/1 "Black Han Sans",sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+#stage{margin-top:4px;font-weight:700;font-size:15px;opacity:.9}
+#fine{font-size:13px;opacity:.7;margin:-8px 0 16px}
+#share{background:#fff;color:#1b1440;margin-bottom:10px}
+#msg{font-size:13px;min-height:18px;margin-bottom:8px;opacity:.85}
+#combo{height:24px;margin-top:6px;font-weight:700;color:var(--accent);opacity:0;transition:opacity .2s}
+#best{position:fixed;top:max(18px,env(safe-area-inset-top));right:18px;font-size:14px;opacity:.85;pointer-events:none}
+.panel{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
+.card{pointer-events:auto;background:rgba(10,6,30,.55);backdrop-filter:blur(6px);border-radius:24px;padding:28px 26px;max-width:340px;width:100%}
+h1{font:44px/1.05 "Black Han Sans",sans-serif;margin:0 0 10px}
+.card p{margin:0 0 20px;opacity:.9}
+button{font:700 18px "Noto Sans KR",sans-serif;min-height:52px;padding:0 34px;border:0;border-radius:999px;background:var(--accent);color:#2a1a00;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hide{display:none}
+.card{max-height:calc(100dvh - 48px);overflow-y:auto}
+#lb{margin-top:16px;border-top:1px solid rgba(255,255,255,.2);padding-top:14px}
+.row{display:flex;gap:8px;margin-bottom:10px}
+#nick{flex:1;font:16px "Noto Sans KR",sans-serif;min-height:48px;border-radius:14px;border:0;padding:0 14px}
+#submit{padding:0 18px;min-height:48px}
+#rank{font-weight:700;color:var(--accent);min-height:22px;margin-bottom:8px}
+.board{list-style:none;margin:0;padding:0;text-align:left;font-size:15px}
+.board li{display:flex;gap:10px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.1)}
+.board li.me{color:var(--accent);font-weight:700}
+.board b{width:2em;text-align:right;flex:none}
+.board span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);margin-top:10px}
+#bp h2{font:28px "Black Han Sans",sans-serif;margin:0 0 12px}
+#final{font:56px/1 "Black Han Sans",sans-serif;margin:4px 0 6px}
+#rec{color:var(--accent);font-weight:700;min-height:22px;margin-bottom:18px}
+</style>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="hud"><div id="score">80세</div><div id="stage">할아버지 손가락 · 0층</div><div id="combo">퍼펙트!</div></div>
+<div id="best">최고 기록 -</div>
+
+<div class="panel" id="start"><div class="card">
+<h1>순발력 테스트</h1>
+<p>80세에서 시작해요.<br>한 층 쌓을 때마다 1살씩 젊어지고,<br>0세가 되면 그다음부턴 층수 대결!</p>
+<button id="go">시작하기</button><br>
+<button id="openBoard" class="ghost hide">전체 순위 보기</button>
+</div></div>
+
+<div class="panel hide" id="over"><div class="card">
+<p style="margin:0">당신의 순발력 나이</p>
+<div id="final">80세</div>
+<p id="line" style="margin:0 0 14px;font-weight:700"></p>
+<p id="fine">재미로 보는 결과예요</p>
+<div id="rec"></div>
+<button id="share">결과 문구 복사</button>
+<div id="msg"></div>
+<button id="again">다시 하기</button>
+<div id="lb" class="hide">
+<div class="row"><input id="nick" maxlength="12" placeholder="닉네임 (12자까지)" autocomplete="nickname"><button id="submit">순위 등록</button></div>
+<div id="rank"></div>
+<ol class="board" id="board"></ol>
+</div>
+</div></div>
+
+<div class="panel hide" id="bp"><div class="card">
+<h2>전체 순위</h2>
+<ol class="board" id="board2"></ol>
+<button id="closeBoard" class="ghost">닫기</button>
+</div></div>
+
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const scoreEl=$('score'),comboEl=$('combo'),bestEl=$('best');
+let W,H,dpr;
+const BH=34,DEPTH=18; // block height, fake 3D depth
+let stack,cur,debris,score,age,best=null,state='start',camY,camT,combo,dir,speed,hue0,flash;
+const START_AGE=80;
+// best = most floors; earlier saves: 'quickAgeBest' (age) or 'stackBest' (floors), convert once
+try{
+  const f=localStorage.getItem('quickBestFloors');
+  if(f!==null)best=+f;
+  else{const a=localStorage.getItem('quickAgeBest'),old=localStorage.getItem('stackBest');
+    if(a!==null)best=START_AGE-(+a);else if(old!==null)best=+old}
+}catch(e){}
+const stages=[
+  [70,'할아버지 손가락','손가락이 아직 졸고 있어요'],
+  [60,'은퇴 후 등산러','관절은 멀쩡, 반응은 천천히'],
+  [50,'부장님 손놀림','결재 도장 찍는 속도예요'],
+  [40,'학부모 순발력','애 키우며 단련된 반사신경'],
+  [30,'직장인 손가락','칼퇴 버튼 누르는 속도'],
+  [20,'대학생 손가락','수강신청도 성공할 손'],
+  [14,'고등학생','급식 줄 1등 하는 반응속도'],
+  [8,'초등학생','딱지치기 동네 챔피언'],
+  [1,'유치원생','거의 반사신경 그 자체'],
+  [-999,'신생아','이건 사람 손이 아니에요']
+];
+const stageOf=a=>stages.find(s=>a>=s[0]);
+const ageOf=f=>Math.max(0,START_AGE-f);
+const showBest=()=>bestEl.textContent='최고 기록 '+(best===null?'-':ageOf(best)+'세 · '+best+'층');
+showBest();
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',size);size();
+
+function reset(){
+  const bw=Math.min(W*0.6,260);
+  hue0=Math.random()*360;
+  stack=[{x:(W-bw)/2,w:bw,y:0,h:hue0}];
+  debris=[];score=0;age=START_AGE;combo=0;camY=0;camT=0;speed=2.6;flash=0;
+  showAge();
+  spawn();
+}
+function spawn(){
+  const top=stack[stack.length-1];
+  dir=stack.length%2?1:-1;
+  cur={x:dir>0?-top.w:W,w:top.w,y:stack.length,h:(hue0+stack.length*7)%360};
+}
+function showAge(){scoreEl.textContent=Math.max(age,0)+'세';$('stage').textContent=stageOf(age)[1]+' · '+score+'층'}
+function blockColor(h,l){return `hsl(${h} 70% ${l}%)`}
+
+function drop(){
+  if(state!=='play')return;
+  const top=stack[stack.length-1];
+  const left=Math.max(cur.x,top.x),right=Math.min(cur.x+cur.w,top.x+top.w);
+  const over=right-left;
+  if(over<=0){ // missed entirely
+    debris.push({x:cur.x,w:cur.w,y:cur.y,h:cur.h,vy:0,vx:dir*1.5,r:0});
+    cur=null;end();return;
+  }
+  const diff=Math.abs(cur.x-top.x);
+  if(diff<4){ // perfect
+    combo++;cur.x=top.x;
+    let w=top.w;
+    if(combo>=3)w=Math.min(w+10,Math.min(W*0.6,260)), cur.x=top.x-(w-top.w)/2;
+    stack.push({x:cur.x,w,y:cur.y,h:cur.h});
+    flash=1;showCombo(combo>=3?'퍼펙트 ×'+combo+' 넓어짐!':'퍼펙트!');
+  }else{
+    combo=0;
+    const cut={y:cur.y,h:cur.h,vy:0,r:0};
+    if(cur.x<top.x){cut.x=cur.x;cut.w=top.x-cur.x;cut.vx=-1.2}
+    else{cut.x=right;cut.w=cur.x+cur.w-right;cut.vx=1.2}
+    debris.push(cut);
+    stack.push({x:left,w:over,y:cur.y,h:cur.h});
+  }
+  score++;age--;showAge();
+  speed=Math.min(2.6+score*0.09,8);
+  camT=Math.max(0,(stack.length-6))*BH;
+  spawn();
+}
+let comboTimer;
+function showCombo(t){comboEl.textContent=t;comboEl.style.opacity=1;clearTimeout(comboTimer);comboTimer=setTimeout(()=>comboEl.style.opacity=0,700)}
+
+function end(){
+  state='over';
+  const a=Math.max(age,0),isNew=best===null||score>best;
+  if(isNew){best=score;try{localStorage.setItem('quickBestFloors',best)}catch(e){}}
+  showBest();
+  const st=stageOf(age);
+  shareText=`내 순발력 나이 ${a}세 나옴 ㅋㅋ (${score}층, ${st[1]}) 너도 해봐`;
+  setTimeout(()=>{
+    $('final').textContent=a+'세';
+    $('line').textContent=score+'층 쌓음 · '+st[2];
+    $('rec').textContent=isNew&&score>0?'새 최고 기록!':'최고 기록 '+ageOf(best)+'세 · '+best+'층';
+    $('msg').textContent='';
+    $('over').classList.remove('hide');
+    document.dispatchEvent(new CustomEvent('gameover',{detail:{age:a,floors:score}}));
+  },700);
+}
+let shareText='';
+function start(){$('start').classList.add('hide');$('over').classList.add('hide');reset();state='play'}
+
+function drawBlock(x,w,yIdx,h,alpha=1,rot=0,dy=0){
+  const baseY=H-140; // ground line on screen
+  const sy=baseY-yIdx*BH+camY+dy;
+  ctx.save();ctx.globalAlpha=alpha;
+  if(rot){ctx.translate(x+w/2,sy);ctx.rotate(rot);ctx.translate(-(x+w/2),-sy)}
+  // top face
+  ctx.fillStyle=blockColor(h,72);
+  ctx.beginPath();ctx.moveTo(x,sy-BH);ctx.lineTo(x+DEPTH,sy-BH-DEPTH*0.6);ctx.lineTo(x+w+DEPTH,sy-BH-DEPTH*0.6);ctx.lineTo(x+w,sy-BH);ctx.closePath();ctx.fill();
+  // side face
+  ctx.fillStyle=blockColor(h,40);
+  ctx.beginPath();ctx.moveTo(x+w,sy-BH);ctx.lineTo(x+w+DEPTH,sy-BH-DEPTH*0.6);ctx.lineTo(x+w+DEPTH,sy-DEPTH*0.6);ctx.lineTo(x+w,sy);ctx.closePath();ctx.fill();
+  // front
+  ctx.fillStyle=blockColor(h,56);
+  ctx.fillRect(x,sy-BH,w,BH);
+  ctx.restore();
+}
+
+let last=0;
+function frame(t){
+  // time step normalised to 60fps so speed is the same on 60/90/120Hz screens
+  const k=last?Math.min((t-last)/16.667,3):1;last=t;
+  // sky
+  const hTop=stack?(hue0+stack.length*7+200)%360:250;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,`hsl(${hTop} 55% 22%)`);g.addColorStop(1,`hsl(${(hTop+40)%360} 60% 45%)`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  // stars
+  ctx.fillStyle='rgba(255,255,255,.35)';
+  for(let i=0;i<40;i++){const sx=(i*97)%W,sy=((i*53+camY*0.2)%H);ctx.fillRect(sx,sy,2,2)}
+  if(stack){
+    camY+=(camT-camY)*(1-Math.pow(0.9,k));
+    // ground pillar
+    const b=stack[0];ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(b.x,H-140+camY,b.w,400);
+    for(const s of stack)drawBlock(s.x,s.w,s.y,s.h);
+    if(cur&&state==='play'){
+      cur.x+=dir*speed*k;
+      if(cur.x>W-cur.w*0.2&&dir>0)dir=-1;
+      if(cur.x<-cur.w*0.8&&dir<0)dir=1;
+      drawBlock(cur.x,cur.w,cur.y,cur.h);
+    }
+    for(const d of debris){d.vy+=0.5*k;d.dy=(d.dy||0)+d.vy*k;d.x+=d.vx*k;d.r+=d.vx*0.01*k;drawBlock(d.x,d.w,d.y,d.h,Math.max(0,1-d.dy/600),d.r,d.dy)}
+    debris=debris.filter(d=>d.dy<900);
+    if(flash>0){ctx.fillStyle=`rgba(255,255,255,${flash*0.25})`;ctx.fillRect(0,0,W,H);flash-=0.08*k}
+  }
+  requestAnimationFrame(frame);
+}
+reset();state='start';cur=null;
+requestAnimationFrame(frame);
+
+cv.addEventListener('pointerdown',e=>{e.preventDefault();drop()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')drop();else start()}});
+$('go').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('share').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(shareText);$('msg').textContent='복사됐어요. 카톡에 붙여넣고 게임 링크도 같이 보내세요.'}
+  catch(e){$('msg').textContent=shareText}
+});
+}
+</script>
+<script type="module">
+// ===== 순위표 (Firebase Firestore) =====
+// 아래 값을 Firebase 콘솔의 firebaseConfig로 바꾸면 순위표가 켜집니다. null이면 순위표 없이 게임만 돌아갑니다.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCC6daAnCRVS3f6_sJuGiswynhf_D6S79U",
+  authDomain: "quick-age.firebaseapp.com",
+  projectId: "quick-age",
+  storageBucket: "quick-age.firebasestorage.app",
+  messagingSenderId: "350091077554",
+  appId: "1:350091077554:web:e8031e6208ba624937e6ab"
+};
+
+const $=id=>document.getElementById(id);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let pid=ls.get('quickPid');
+if(!pid){pid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));ls.set('quickPid',pid)}
+$('nick').value=ls.get('quickName')||'';
+
+if(FIREBASE_CONFIG){
+  const V='10.12.2';
+  const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const fs=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const db=fs.getFirestore(initializeApp(FIREBASE_CONFIG));
+  const col=fs.collection(db,'scores');
+  let last=null;
+
+  const li=(r,i)=>{const el=document.createElement('li');if(r.id===pid)el.className='me';
+    const b=document.createElement('b');b.textContent=(i+1)+'';
+    const s=document.createElement('span');s.textContent=r.name;
+    const a=document.createElement('em');a.style.fontStyle='normal';a.textContent=r.age+'세 · '+r.floors+'층';
+    el.append(b,s,a);return el};
+
+  async function top(n){
+    const q=fs.query(col,fs.orderBy('floors','desc'),fs.limit(n));
+    const snap=await fs.getDocs(q);
+    return snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>y.floors-x.floors);
+  }
+  async function render(el,n){
+    el.textContent='불러오는 중…';
+    try{const rows=await top(n);el.textContent='';
+      if(!rows.length){el.textContent='아직 아무도 없어요. 1등을 차지하세요!';return}
+      rows.forEach((r,i)=>el.append(li(r,i)))}
+    catch(e){el.textContent='순위를 불러오지 못했어요.'}
+  }
+  async function myRank(floors){
+    const c=await fs.getCountFromServer(fs.query(col,fs.where('floors','>',floors)));
+    return c.data().count+1;
+  }
+
+  $('lb').classList.remove('hide');
+  $('openBoard').classList.remove('hide');
+  $('openBoard').onclick=()=>{$('bp').classList.remove('hide');render($('board2'),30)};
+  $('closeBoard').onclick=()=>$('bp').classList.add('hide');
+
+  document.addEventListener('gameover',e=>{
+    last=e.detail;$('rank').textContent='';
+    $('submit').disabled=false;$('submit').textContent='순위 등록';
+    render($('board'),10);
+  });
+
+  $('submit').onclick=async()=>{
+    if(!last)return;
+    const name=$('nick').value.trim().slice(0,12);
+    if(!name){$('rank').textContent='닉네임을 넣어 주세요';$('nick').focus();return}
+    ls.set('quickName',name);
+    $('submit').disabled=true;$('submit').textContent='등록 중…';
+    try{
+      const ref=fs.doc(db,'scores',pid);
+      const cur=await fs.getDoc(ref);
+      const prev=cur.exists()?cur.data():null;
+      if(!prev||last.floors>prev.floors){
+        await fs.setDoc(ref,{name,age:last.age,floors:last.floors,at:fs.serverTimestamp()});
+        const r=await myRank(last.floors);
+        $('rank').textContent=`전체 ${r}등으로 등록됐어요!`;
+      }else{
+        if(prev.name!==name)await fs.updateDoc(ref,{name,at:fs.serverTimestamp()}).catch(()=>{});
+        const r=await myRank(prev.floors);
+        $('rank').textContent=`내 최고 기록(${prev.floors}층)은 전체 ${r}등이에요`;
+      }
+      $('submit').textContent='등록 완료';
+      render($('board'),10);
+    }catch(err){
+      $('rank').textContent='등록하지 못했어요. 잠시 후 다시 해 주세요.';
+      $('submit').disabled=false;$('submit').textContent='순위 등록';
+    }
+  };
+}
+</script>
+</body>
+</html>
