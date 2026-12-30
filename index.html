@@ -13,6 +13,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1440">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="순발력 테스트">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -30,8 +35,7 @@ canvas{display:block;width:100%;height:100%;cursor:pointer}
 #score{font:64px/1 "Black Han Sans",sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 #stage{margin-top:4px;font-weight:700;font-size:15px;opacity:.9}
 #fine{font-size:13px;opacity:.7;margin:-8px 0 16px}
-#share{background:#fff;color:#1b1440;margin-bottom:10px}
-#msg{font-size:13px;min-height:18px;margin-bottom:8px;opacity:.85}
+#msg,#startMsg,#rpMsg{font-size:13px;min-height:18px;margin-top:10px;opacity:.85;overflow-wrap:anywhere}
 #combo{height:24px;margin-top:6px;font-weight:700;color:var(--accent);opacity:0;transition:opacity .2s}
 #best{position:fixed;top:max(18px,env(safe-area-inset-top));right:18px;font-size:14px;opacity:.85;pointer-events:none}
 .panel{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
@@ -44,7 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .card{max-height:calc(100dvh - 48px);overflow-y:auto}
 #lb{margin-top:16px;border-top:1px solid rgba(255,255,255,.2);padding-top:14px}
 .row{display:flex;gap:8px;margin-bottom:10px}
-#nick{flex:1;font:16px "Noto Sans KR",sans-serif;min-height:48px;border-radius:14px;border:0;padding:0 14px}
+#nick,#rp input{flex:1;width:100%;font:16px "Noto Sans KR",sans-serif;min-height:48px;border-radius:14px;border:0;padding:0 14px}
 #submit{padding:0 18px;min-height:48px}
 #rank{font-weight:700;color:var(--accent);min-height:22px;margin-bottom:8px}
 .board{list-style:none;margin:0;padding:0;text-align:left;font-size:15px}
@@ -56,13 +60,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .acts{display:grid;gap:8px;margin-top:14px}
 .acts button{width:100%;margin:0}
 .acts .ghost{margin:0}
-#roomBox{margin-top:12px}
+#rp input{margin-bottom:10px}
 #roomTag{display:inline-block;background:var(--accent);color:#2a1a00;font-weight:700;font-size:14px;border-radius:999px;padding:4px 14px;margin-bottom:10px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
 .tabs button{min-height:40px;padding:0 16px;font-size:15px;background:rgba(255,255,255,.12);color:#fff;flex:none}
 .tabs button.on{background:var(--accent);color:#2a1a00}
 #myline{font-weight:700;color:var(--accent);min-height:22px;margin-bottom:6px;text-align:left}
-#bp h2{font:28px "Black Han Sans",sans-serif;margin:0 0 12px}
+#bp .card,#rp .card{background:rgba(16,10,40,.97)}
+#bp h2,#rp h2{font:28px "Black Han Sans",sans-serif;margin:0 0 12px}
 #final{font:56px/1 "Black Han Sans",sans-serif;margin:4px 0 6px}
 #rec{color:var(--accent);font-weight:700;min-height:22px;margin-bottom:18px}
 </style>
@@ -74,8 +79,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="roomTag" class="hide"></div>
 <h1>순발력 테스트</h1>
 <p>80세에서 시작해요.<br>한 층 쌓을 때마다 1살씩 젊어지고,<br>0세가 되면 그다음부턴 층수 대결!</p>
-<button id="go">시작하기</button><br>
-<button id="openBoard" class="ghost hide">순위 확인하기</button>
+<div class="acts">
+<button id="go">시작하기</button>
+<button id="shareStart" class="ghost">친구들에게 공유하기</button>
+<button id="openBoard" class="ghost hide">친구 순위 보기</button>
+<button id="install" class="ghost hide">홈 화면에 설치하기</button>
+</div>
+<div id="startMsg"></div>
 </div></div>
 
 <div class="panel hide" id="over"><div class="card">
@@ -88,12 +98,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="row hide" id="nickRow"><input id="nick" maxlength="12" placeholder="닉네임 (12자까지)" autocomplete="nickname"><button id="submit">순위 등록</button></div>
 <div class="acts">
 <button id="again">다시 도전하기</button>
-<button id="challenge" class="ghost">친구에게 도전장 보내기</button>
-<button id="makeRoom" class="ghost hide">내 친구들만의 순위방 만들기</button>
-<button id="seeRank" class="ghost hide">순위 확인하기</button>
-</div>
-<div id="roomBox" class="hide">
-<div class="row"><input id="roomName" maxlength="16" placeholder="방 이름 (예: 남동공단 사장님들)"><button id="roomCreate">만들기</button></div>
+<button id="share" class="ghost">친구들에게 공유하기</button>
+<button id="seeRank" class="ghost hide">친구 순위 보기</button>
 </div>
 <div id="msg"></div>
 </div></div>
@@ -103,7 +109,22 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div class="tabs" id="tabs"></div>
 <div id="myline"></div>
 <ol class="board" id="board2"></ol>
-<button id="closeBoard" class="ghost">닫기</button>
+<div class="acts">
+<button id="closeBoard">닫기</button>
+<button id="newRoom" class="ghost">다른 친구들과 새 방 만들기</button>
+</div>
+</div></div>
+
+<div class="panel hide" id="rp"><div class="card">
+<h2>친구들과 순위 대결</h2>
+<p>초대 링크를 받은 사람만 들어와서<br>순위를 보고 등록할 수 있어요.</p>
+<input id="roomNick" maxlength="12" placeholder="내 닉네임 (12자까지)" autocomplete="nickname">
+<input id="roomName" maxlength="16" placeholder="방 이름 (안 써도 돼요)">
+<div id="rpMsg"></div>
+<div class="acts">
+<button id="roomCreate">방 만들고 공유하기</button>
+<button id="closeRoom" class="ghost">닫기</button>
+</div>
 </div></div>
 
 <script>
@@ -258,7 +279,7 @@ reset();state='start';cur=null;
 requestAnimationFrame(frame);
 
 cv.addEventListener('pointerdown',e=>{e.preventDefault();drop()});
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')drop();else start()}});
+addEventListener('keydown',e=>{if(/INPUT|BUTTON/.test(e.target.tagName)||document.querySelector('#bp:not(.hide),#rp:not(.hide)'))return;if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(state==='play')drop();else start()}});
 $('go').addEventListener('click',start);
 $('again').addEventListener('click',start);
 
@@ -281,40 +302,75 @@ const BASE=location.origin+location.pathname;
 let pid=ls.get('quickPid');
 if(!pid){pid=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));ls.set('quickPid',pid)}
 let rooms=[];try{rooms=JSON.parse(ls.get('quickRooms')||'[]')}catch(e){}
-const saveRooms=()=>ls.set('quickRooms',JSON.stringify(rooms.slice(0,8)));
 const roomId=new URLSearchParams(location.search).get('room');
 let last=null,curRoom=null;
-const msg=t=>{$('msg').textContent=t};
+const show=(id,on)=>$(id).classList.toggle('hide',!on);
+const msg=t=>{$('msg').textContent=t;$('startMsg').textContent=t};
+const nick=()=>ls.get('quickName')||'';
+
+// 지금 참여 중인 친구 순위방. 방이 없으면 순위 등록 자체가 없다.
+function setRoom(r){
+  curRoom=r;
+  rooms=[r,...rooms.filter(x=>x.id!==r.id)].slice(0,8);ls.set('quickRooms',JSON.stringify(rooms));
+  try{history.replaceState(null,'','?room='+r.id)}catch(e){} // 아이폰 홈 화면에 추가할 때 방이 함께 저장된다
+  $('roomTag').textContent=r.name;show('roomTag',true);
+  show('seeRank',true);show('openBoard',true);
+  $('share').textContent=$('shareStart').textContent=`'${r.name}' 친구 초대하기`;
+}
 
 // 공유: 폰이면 공유창(카톡 선택), 아니면 복사
-async function share(text,url){
+async function share(){
+  const r=last?`내 순발력 나이 ${last.age}세(${last.floors}층) 나왔다. 이길 수 있으면 이겨 봐!`:'순발력 테스트 같이 하자!';
+  const text=curRoom?`[${curRoom.name}] 순위방 초대\n${r}`:r, url=curRoom?`${BASE}?room=${curRoom.id}`:BASE;
   if(navigator.share){try{await navigator.share({title:'순발력 테스트',text,url});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+'\n'+url);msg('복사됐어요. 카톡 대화창에 붙여넣으세요.')}
-  catch(e){msg(text+' '+url)}
+  try{await navigator.clipboard.writeText(text+'\n'+url);msg('초대 링크를 복사했어요. 카톡 대화창에 붙여넣으세요.')}
+  catch(e){msg('이 링크를 친구에게 보내세요: '+url)}
 }
-$('challenge').onclick=()=>{
-  const r=last?`내 순발력 나이 ${last.age}세(${last.floors}층) 나왔다. 이길 수 있으면 이겨 봐!`:'순발력 테스트 한 판 해 봐!';
-  share(curRoom?`[${curRoom.name}] 순위방 도전장\n${r}`:`도전장 도착!\n${r}`, curRoom?`${BASE}?room=${curRoom.id}`:BASE);
-};
+let canRoom=false;
+function openRoomForm(){$('rpMsg').textContent='';$('roomNick').value=nick();$('roomName').value='';show('rp',true)}
+const onShare=()=>{if(curRoom||!canRoom)share();else openRoomForm()};
+$('share').onclick=onShare;$('shareStart').onclick=onShare;
+
+// 앱처럼 설치하기
+{
+  const ua=navigator.userAgent,b=$('install');
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  // 아이폰은 설치 앱의 저장 공간이 따로라서, 고정 시작 주소 대신 지금 주소(방 포함)로 저장되게 둔다
+  if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
+  if(!installed){
+    if(/KAKAOTALK/i.test(ua)){
+      b.textContent='설치하려면 브라우저로 열기';show('install',true);
+      b.onclick=()=>{location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+    }else if(ios){
+      show('install',true);b.onclick=()=>msg("브라우저의 공유 버튼을 누르고 '홈 화면에 추가'를 고르면 설치돼요.");
+    }else{
+      let ask=null;
+      addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show('install',true)});
+      addEventListener('appinstalled',()=>show('install',false));
+      b.onclick=async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;show('install',false)};
+    }
+  }
+}
+
+document.addEventListener('gameover',e=>{last=e.detail;msg('');$('rank').textContent='';show('nickRow',false)});
 
 if(FIREBASE_CONFIG){
   const V='10.12.2';
   const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
   const fs=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
   const db=fs.getFirestore(initializeApp(FIREBASE_CONFIG));
-  const colOf=rid=>rid?fs.collection(db,'rooms',rid,'scores'):fs.collection(db,'scores');
-
-  // 링크로 들어온 방
-  if(roomId&&/^[a-z0-9]{6,12}$/.test(roomId)){
-    try{const r=await fs.getDoc(fs.doc(db,'rooms',roomId));
-      if(r.exists()){curRoom={id:roomId,name:r.data().name};
-        rooms=[curRoom,...rooms.filter(x=>x.id!==roomId)];saveRooms();
-        $('roomTag').textContent=curRoom.name+' 순위방';$('roomTag').classList.remove('hide')}}catch(e){}
-  }
-
-  const nick=()=>ls.get('quickName')||'';
+  const colOf=rid=>fs.collection(db,'rooms',rid,'scores');
+  canRoom=true;
   $('nick').value=nick();
-  ['makeRoom','seeRank','openBoard'].forEach(id=>$(id).classList.remove('hide'));
+
+  // 초대 링크로 들어온 방, 없으면 마지막에 하던 방
+  if(roomId){
+    let r=null,failed=false;
+    if(/^[a-z0-9]{6,12}$/.test(roomId))try{r=await fs.getDoc(fs.doc(db,'rooms',roomId))}catch(e){failed=true}
+    if(r&&r.exists())setRoom({id:roomId,name:r.data().name});
+    else msg(failed?'순위방에 연결하지 못했어요. 잠시 후 다시 열어 주세요.':'없는 순위방이에요. 초대 링크를 다시 확인해 주세요.');
+  }else if(rooms.length)setRoom(rooms[0]);
 
   async function record(rid,name,cur){
     const ref=fs.doc(colOf(rid),pid);
@@ -327,59 +383,54 @@ if(FIREBASE_CONFIG){
     const c=await fs.getCountFromServer(fs.query(colOf(rid),fs.where('floors','>',floors)));
     return c.data().count+1;
   }
-  async function submitAll(){
-    const name=nick();if(!name||!last)return;
+  async function submit(){
+    const r=curRoom,name=nick();if(!r||!name||!last)return;
     $('rank').textContent='순위 등록 중…';
-    try{
-      const myBest=await record(null,name,last);
-      const parts=[`전체 ${await rankIn(null,myBest)}등`];
-      for(const r of rooms){const b=await record(r.id,name,last);parts.push(`${r.name} ${await rankIn(r.id,b)}등`)}
-      $('rank').textContent='내 최고 기록 '+myBest+'층 · '+parts.join(' · ');
-    }catch(e){$('rank').textContent='순위 등록을 못 했어요. 잠시 후 다시 해 주세요.'}
+    try{const b=await record(r.id,name,last);$('rank').textContent=`${r.name} ${await rankIn(r.id,b)}등 · 내 최고 ${b}층`}
+    catch(e){$('rank').textContent='순위 등록을 못 했어요. 잠시 후 다시 해 주세요.'}
   }
-
-  document.addEventListener('gameover',e=>{
-    last=e.detail;msg('');$('roomBox').classList.add('hide');
-    if(nick()){$('nickRow').classList.add('hide');submitAll()}
-    else{$('nickRow').classList.remove('hide');$('rank').textContent='닉네임을 넣으면 순위에 올라가요'}
-  });
+  function offer(){
+    if(!curRoom||!last)return;
+    if(nick()){show('nickRow',false);submit()}
+    else{show('nickRow',true);$('rank').textContent=`닉네임을 넣으면 순위에 올라가요`}
+  }
+  document.addEventListener('gameover',offer);
+  if(last)offer(); // 서버 연결 전에 첫 판이 끝난 경우
   $('submit').onclick=()=>{
     const n=$('nick').value.trim().slice(0,12);
     if(!n){$('rank').textContent='닉네임을 넣어 주세요';$('nick').focus();return}
-    ls.set('quickName',n);$('nickRow').classList.add('hide');submitAll();
+    ls.set('quickName',n);show('nickRow',false);submit();
   };
 
-  // 순위방 만들기
-  $('makeRoom').onclick=()=>{$('roomBox').classList.toggle('hide');$('roomName').focus()};
+  // 순위방 만들고 바로 공유
+  const newId=()=>[...crypto.getRandomValues(new Uint32Array(8))].map(n=>(n%36).toString(36)).join('');
+  $('newRoom').onclick=()=>{show('bp',false);openRoomForm()};
+  $('closeRoom').onclick=()=>show('rp',false);
   $('roomCreate').onclick=async()=>{
-    const name=$('roomName').value.trim().slice(0,16);
-    if(!name){msg('방 이름을 넣어 주세요');return}
-    if(!nick()){msg('먼저 닉네임을 넣고 순위 등록을 해 주세요');$('nickRow').classList.remove('hide');return}
-    const id=Math.random().toString(36).slice(2,10).padEnd(8,'x');
-    $('roomCreate').disabled=true;
+    const n=$('roomNick').value.trim().slice(0,12);
+    if(!n){$('rpMsg').textContent='닉네임을 넣어 주세요';$('roomNick').focus();return}
+    const name=$('roomName').value.trim().slice(0,16)||n+'네 방',id=newId();
+    $('roomCreate').disabled=true;$('rpMsg').textContent='방을 만드는 중…';
     try{
       await fs.setDoc(fs.doc(db,'rooms',id),{name,at:fs.serverTimestamp()});
-      curRoom={id,name};rooms=[curRoom,...rooms];saveRooms();
-      if(last)await record(id,nick(),last);
-      $('roomTag').textContent=name+' 순위방';$('roomTag').classList.remove('hide');
-      $('roomBox').classList.add('hide');
-      msg(`'${name}' 방을 만들었어요! 이제 도전장을 보내 친구들을 초대하세요.`);
-      $('challenge').textContent=`'${name}' 방으로 도전장 보내기`;
-    }catch(e){msg('방을 만들지 못했어요. 잠시 후 다시 해 주세요.')}
+      ls.set('quickName',n);$('nick').value=n;setRoom({id,name});show('rp',false);
+      msg(`'${name}' 방을 만들었어요. 초대 버튼으로 언제든 친구를 더 부를 수 있어요.`);
+      offer();share();
+    }catch(e){$('rpMsg').textContent='방을 만들지 못했어요. 잠시 후 다시 해 주세요.'}
     $('roomCreate').disabled=false;
   };
 
-  // 순위 보기 (전체 + 내 방들)
-  let tab=null;
+  // 순위 보기 (내가 참여한 방만). 고른 방이 지금 하는 방이 된다.
   function tabs(){
     const t=$('tabs');t.textContent='';
-    [{id:null,name:'전체'},...rooms].forEach(r=>{const b=document.createElement('button');b.textContent=r.name;
-      if(r.id===tab)b.className='on';b.onclick=()=>{tab=r.id;tabs();board()};t.append(b)});
+    [...rooms].sort((a,b)=>a.id<b.id?-1:1).forEach(r=>{const b=document.createElement('button');b.textContent=r.name;
+      if(r.id===curRoom.id)b.className='on';b.onclick=()=>{setRoom(r);tabs();board()};t.append(b)});
   }
   async function board(){
-    const el=$('board2');el.textContent='불러오는 중…';$('myline').textContent='';
+    const rid=curRoom.id,el=$('board2');el.textContent='불러오는 중…';$('myline').textContent='';
     try{
-      const snap=await fs.getDocs(fs.query(colOf(tab),fs.orderBy('floors','desc'),fs.limit(30)));
+      const snap=await fs.getDocs(fs.query(colOf(rid),fs.orderBy('floors','desc'),fs.limit(30)));
+      if(rid!==curRoom.id)return;
       const rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.textContent='';
       if(!rows.length){el.textContent='아직 아무도 없어요. 1등을 차지하세요!';return}
       rows.forEach((r,i)=>{const li=document.createElement('li');if(r.id===pid)li.className='me';
@@ -389,12 +440,12 @@ if(FIREBASE_CONFIG){
         li.append(b,s,a);el.append(li)});
       const me=rows.findIndex(r=>r.id===pid);
       if(me>=0)$('myline').textContent=`내 순위 ${me+1}등`;
-      else{const m=await fs.getDoc(fs.doc(colOf(tab),pid));if(m.exists())$('myline').textContent=`내 순위 ${await rankIn(tab,m.data().floors)}등`}
+      else{const m=await fs.getDoc(fs.doc(colOf(rid),pid));if(m.exists())$('myline').textContent=`내 순위 ${await rankIn(rid,m.data().floors)}등`}
     }catch(e){el.textContent='순위를 불러오지 못했어요.'}
   }
-  const openBoard=()=>{tab=curRoom?curRoom.id:null;$('bp').classList.remove('hide');tabs();board()};
+  const openBoard=()=>{show('bp',true);tabs();board()};
   $('seeRank').onclick=openBoard;$('openBoard').onclick=openBoard;
-  $('closeBoard').onclick=()=>$('bp').classList.add('hide');
+  $('closeBoard').onclick=()=>show('bp',false);
 }
 </script>
 </body>

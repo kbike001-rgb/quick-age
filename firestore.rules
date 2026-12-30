@@ -1,0 +1,31 @@
+rules_version = '2';
+// 순발력 테스트: 순위는 친구 방 안에서만. 나머지 경로는 모두 막힌다(예전 전체 순위 scores 포함).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{room} {
+      // 방 주소를 아는 사람만 한 방씩 열 수 있고, 방 목록은 아무도 못 본다.
+      allow get: if true;
+      allow create: if room.matches('^[a-z0-9]{6,12}$')
+        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 16
+        && request.resource.data.at == request.time;
+
+      match /scores/{player} {
+        function valid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'age', 'floors', 'at'])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 12
+            && d.floors is int && d.floors >= 0 && d.floors <= 2000
+            && d.age == (d.floors >= 80 ? 0 : 80 - d.floors)
+            && d.at == request.time;
+        }
+        allow read: if true;
+        allow create: if player.size() <= 64 && valid()
+          && exists(/databases/$(database)/documents/rooms/$(room));
+        allow update: if valid() && request.resource.data.floors >= resource.data.floors;
+      }
+    }
+  }
+}
