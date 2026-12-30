@@ -35,7 +35,7 @@ canvas{display:block;width:100%;height:100%;cursor:pointer}
 #score{font:64px/1 "Black Han Sans",sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 #stage{margin-top:4px;font-weight:700;font-size:15px;opacity:.9}
 #fine{font-size:13px;opacity:.7;margin:-8px 0 16px}
-#msg,#startMsg,#rpMsg{font-size:13px;min-height:18px;margin-top:10px;opacity:.85;overflow-wrap:anywhere}
+#msg,#startMsg,#rpMsg{-webkit-user-select:text;user-select:text;font-size:13px;min-height:18px;margin-top:10px;opacity:.85;overflow-wrap:anywhere}
 #combo{height:24px;margin-top:6px;font-weight:700;color:var(--accent);opacity:0;transition:opacity .2s}
 #best{position:fixed;top:max(18px,env(safe-area-inset-top));right:18px;font-size:14px;opacity:.85;pointer-events:none}
 .panel{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;pointer-events:none}
@@ -323,7 +323,13 @@ async function share(){
   const r=last?`내 순발력 나이 ${last.age}세(${last.floors}층) 나왔다. 이길 수 있으면 이겨 봐!`:'순발력 테스트 같이 하자!';
   const text=curRoom?`[${curRoom.name}] 순위방 초대\n${r}`:r, url=curRoom?`${BASE}?room=${curRoom.id}`:BASE;
   if(navigator.share){try{await navigator.share({title:'순발력 테스트',text,url});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text+'\n'+url);msg('초대 링크를 복사했어요. 카톡 대화창에 붙여넣으세요.')}
+  const copy=async t=>{
+    try{return await navigator.clipboard.writeText(t)}catch(e){}
+    // 카톡 안 브라우저처럼 위 방법이 막힌 곳에서 쓰는 예전 복사 방식
+    const x=document.createElement('textarea');x.value=t;x.readOnly=true;x.style.cssText='position:fixed;top:0;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text';
+    document.body.append(x);x.select();x.setSelectionRange(0,t.length);const ok=document.execCommand('copy');x.remove();if(!ok)throw 0;
+  };
+  try{await copy(text+'\n'+url);msg('초대 링크를 복사했어요. 카톡 대화창에 붙여넣으세요.')}
   catch(e){msg('이 링크를 친구에게 보내세요: '+url)}
 }
 let canRoom=false;
